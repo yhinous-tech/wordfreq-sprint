@@ -1,3 +1,4 @@
+// Word frequency counter for make.fun
 const fs = require('node:fs');
 const path = require('node:path');
 
