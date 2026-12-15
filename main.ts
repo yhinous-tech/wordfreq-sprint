@@ -3,47 +3,51 @@
  * a-z words, and writes the top 10 as `word count` lines to <id>.out in
  * MAKEFUN_OUTPUT_DIR (default `/output`), sorted by count desc then word asc.
  */
-// Word frequency counter for make.fun
 const fs = require('node:fs');
 const path = require('node:path');
 
 const inputDir = process.env.MAKEFUN_INPUT_DIR || '/input';
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 
-const files = fs.readdirSync(inputDir).filter((f: string) => f.endsWith('.in'));
-const inputFile = files[0];
-const id = inputFile.slice(0, -3);
-const data = fs.readFileSync(path.join(inputDir, inputFile));
+function countWords(data: Buffer): Map<string, number> {
+  const counts = new Map<string, number>();
+  let start = -1;
+  const n = data.length;
 
-const counts = new Map<string, number>();
-let start = -1;
-const n = data.length;
-for (let i = 0; i <= n; i++) {
-  const c = i < n ? data[i] : 0; // 0 is separator
-  const isLetter = c >= 97 && c <= 122; // a-z
-  if (isLetter) {
-    if (start === -1) start = i;
-  } else {
+  for (let i = 0; i <= n; i++) {
+    const c = i < n ? data[i] : -1;
+    const isLetter = c >= 97 && c <= 122; // a-z
+    if (isLetter) {
+      if (start === -1) start = i;
+      continue;
+    }
     if (start !== -1) {
-      const word = data.toString('latin1', start, i);
-      const prev = counts.get(word);
-      counts.set(word, prev === undefined ? 1 : prev + 1);
+      const word = data.subarray(start, i).toString('latin1');
+      counts.set(word, (counts.get(word) || 0) + 1);
       start = -1;
     }
   }
+
+  return counts;
 }
 
-const entries = Array.from(counts);
-entries.sort((a: [string, number], b: [string, number]) => {
-  if (b[1] !== a[1]) return b[1] - a[1];
-  return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
-});
-
-const top = entries.slice(0, 10);
-let out = '';
-for (const [w, c] of top) {
-  out += w + ' ' + c + '\n';
+const inputFiles = fs.readdirSync(inputDir).filter((f: string) => f.endsWith('.in')).sort();
+if (inputFiles.length === 0) {
+  throw new Error('No .in files found in ' + inputDir);
 }
+
+const inputFile = inputFiles[0];
+if (typeof inputFile !== 'string' || !inputFile.endsWith('.in')) {
+  throw new Error('Invalid input file selection');
+}
+const id = path.basename(inputFile, '.in');
+const data: Buffer = fs.readFileSync(path.join(inputDir, inputFile));
+
+const entries = Array.from(countWords(data).entries());
+entries.sort((a, b) => (b[1] - a[1]) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+
+const topEntries = entries.slice(0, 10);
+const out = topEntries.map(([word, count]) => `${word} ${count}`).join('\n') + (topEntries.length ? '\n' : '');
 
 fs.mkdirSync(outputDir, { recursive: true });
 fs.writeFileSync(path.join(outputDir, id + '.out'), out);
