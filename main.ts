@@ -1,3 +1,8 @@
+/**
+ * Reads the first *.in file from MAKEFUN_INPUT_DIR (default `/input`), counts
+ * a-z words, and writes the top 10 as `word count` lines to <id>.out in
+ * MAKEFUN_OUTPUT_DIR (default `/output`), sorted by count desc then word asc.
+ */
 // Word frequency counter for make.fun
 const fs = require('node:fs');
 const path = require('node:path');
